@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+  <title>AGENDA TRABAJO – TAREAS</title>
+  <link rel="stylesheet" href="assets/css/styles.css"/>
+</head>
+<body class="barpos-bottom theme-light">
+  <header class="app-header">
+    <div class="app-title">AGENDA TRABAJO – TAREAS</div>
+    <div class="app-subtitle" id="viewTitle">REGISTROS</div>
+    <div class="pill-row" id="activeFilterPillRow" hidden>
+      <span class="pill" id="activeFilterPill"></span>
+      <button class="btn btn-ghost btn-xs" id="clearActiveFilterBtn" type="button">Quitar filtro</button>
+    </div>
+  </header>
+
+  <main class="app-main" id="main">
+    <!-- REGISTROS -->
+    <section class="view" id="view-registros" data-view="registros">
+      <div class="panel panel-status" id="statusPanel">
+        <div class="stat"><div class="stat-n" id="statCaducadas">0</div><div class="stat-l">Caducadas</div></div>
+        <div class="stat"><div class="stat-n" id="statHoy">0</div><div class="stat-l">Hoy</div></div>
+        <div class="stat"><div class="stat-n" id="statPronto">0</div><div class="stat-l">Pronto</div></div>
+        <div class="stat"><div class="stat-n" id="statPendientes">0</div><div class="stat-l">Pendientes</div></div>
+        <div class="stat"><div class="stat-n" id="statRealizadas">0</div><div class="stat-l">Realizadas</div></div>
+      </div>
+
+      <div class="alert" id="expiryAlert" hidden></div>
+
+      <div class="list" id="tasksList"></div>
+      <div class="empty" id="emptyState" hidden>
+        <div class="empty-title">No hay tareas</div>
+        <div class="empty-sub">Pulsa <b>NUEVO</b> para crear la primera.</div>
+      </div>
+    </section>
+
+    <!-- NUEVO/EDITAR -->
+    <section class="view" id="view-editor" data-view="editor" hidden>
+      <form id="taskForm" class="form" autocomplete="off">
+        <input type="hidden" id="taskId"/>
+        <div class="form-row">
+          <label>Fecha</label>
+          <input type="date" id="fFecha" required/>
+        </div>
+        <div class="form-row">
+          <label>Fecha Concluir</label>
+          <input type="date" id="fConcluir"/>
+        </div>
+        <div class="form-row">
+          <label>Población</label>
+          <input type="text" id="fPoblacion" placeholder="Ej: Picón" maxlength="120"/>
+        </div>
+        <div class="form-row">
+          <label>Localización en el centro</label>
+          <input type="text" id="fLocalizacion" placeholder="Ej: Sala bombas / Línea 2" maxlength="140"/>
+        </div>
+        <div class="form-row">
+          <label>Notas</label>
+          <textarea id="fNotas" rows="5" placeholder="Detalles de la tarea..."></textarea>
+        </div>
+        <div class="form-row">
+          <label>Materiales necesarios</label>
+          <textarea id="fMateriales" rows="3" placeholder="Lista de materiales..."></textarea>
+        </div>
+
+        <div class="form-row">
+          <label>Fotos</label>
+          <div class="row">
+            <button class="btn" type="button" id="addPhotoBtn">AÑADIR FOTO</button>
+            <div class="hint" id="photosHint">Se comprimen antes de guardarse.</div>
+          </div>
+          <input type="file" id="photoInput" accept="image/*" capture="environment" multiple hidden/>
+          <div class="photo-grid" id="photoGrid"></div>
+        </div>
+
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit" id="saveBtn">GUARDAR</button>
+          <button class="btn btn-primary" type="button" id="saveBackBtn">GUARDAR Y VOLVER</button>
+          <button class="btn btn-danger" type="button" id="cancelBtn">CANCELAR</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- BUSCAR -->
+    <section class="view" id="view-buscar" data-view="buscar" hidden>
+      <div class="panel">
+        <div class="form-row">
+          <label>Búsqueda global</label>
+          <input type="text" id="searchInput" placeholder="Buscar por población, localización, notas, materiales..."/>
+        </div>
+        <div class="row gap">
+          <button class="btn" type="button" id="searchClearBtn">LIMPIAR</button>
+          <button class="btn btn-ghost" type="button" id="searchBackBtn">VOLVER</button>
+        </div>
+      </div>
+      <div class="list" id="searchResults"></div>
+      <div class="empty" id="searchEmpty" hidden>
+        <div class="empty-title">Sin resultados</div>
+        <div class="empty-sub">Prueba con otras palabras.</div>
+      </div>
+    </section>
+
+    <!-- CADUCIDAD -->
+    <section class="view" id="view-caducidad" data-view="caducidad" hidden>
+      <div class="panel">
+        <div class="grid-2">
+          <button class="btn btn-big" type="button" data-expfilter="caducadas">CADUCADAS</button>
+          <button class="btn btn-big" type="button" data-expfilter="hoy">CADUCAN HOY</button>
+          <button class="btn btn-big" type="button" data-expfilter="pronto">CADUCAN PRONTO</button>
+          <button class="btn btn-big" type="button" data-expfilter="sinfecha">SIN FECHA LÍMITE</button>
+        </div>
+        <button class="btn btn-ghost btn-big" type="button" id="cadBackBtn">VOLVER</button>
+      </div>
+    </section>
+
+    <!-- EXPORTAR -->
+    <section class="view" id="view-exportar" data-view="exportar" hidden>
+      <div class="panel">
+        <h3 class="panel-title">EXPORTAR A EXCEL (CSV)</h3>
+        <p class="panel-sub">CSV compatible con Excel (ES): separador <b>;</b> y fechas <b>dd/mm/aaaa</b>.</p>
+        <button class="btn btn-primary" type="button" id="downloadCsvBtn">DESCARGAR CSV</button>
+      </div>
+
+      <div class="panel">
+        <h3 class="panel-title">COPIAR A PORTAPAPELES (PARA EXCEL)</h3>
+        <p class="panel-sub">Copia en TSV (tabulador). Pega directamente en Excel o Sheets.</p>
+        <button class="btn" type="button" id="copyTsvBtn">COPIAR TSV</button>
+      </div>
+
+      <div class="panel">
+        <h3 class="panel-title">SELECCIÓN DE QUÉ EXPORTAR</h3>
+        <div class="toggle-row">
+          <label class="toggle">
+            <input type="radio" name="exportScope" value="filter" id="scopeFilter"/>
+            <span>EXPORTAR FILTRO ACTUAL</span>
+          </label>
+          <label class="toggle">
+            <input type="radio" name="exportScope" value="all" id="scopeAll"/>
+            <span>EXPORTAR TODO</span>
+          </label>
+        </div>
+        <div class="row">
+          <button class="btn btn-ghost" type="button" id="exportBackBtn">VOLVER</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- IMPRIMIR -->
+    <section class="view" id="view-imprimir" data-view="imprimir" hidden>
+      <div class="panel">
+        <button class="btn btn-primary btn-big" type="button" id="printPreviewBtn">VISTA PREVIA</button>
+        <button class="btn btn-primary btn-big" type="button" id="printNowBtn">IMPRIMIR AHORA</button>
+        <button class="btn btn-ghost btn-big" type="button" id="printBackBtn">VOLVER</button>
+      </div>
+    </section>
+
+    <!-- BACKUP -->
+    <section class="view" id="view-backup" data-view="backup" hidden>
+      <div class="panel">
+        <h3 class="panel-title">COPIA DE SEGURIDAD (EXPORTAR JSON)</h3>
+        <div class="row gap">
+          <button class="btn btn-primary" type="button" id="backupGenerateBtn">GENERAR</button>
+          <button class="btn" type="button" id="backupCopyBtn">COPIAR</button>
+          <button class="btn btn-ghost" type="button" id="backupDownloadBtn">DESCARGAR .JSON</button>
+        </div>
+        <textarea id="backupTextarea" class="textarea-mono" rows="10" placeholder="Aquí aparecerá el JSON..."></textarea>
+      </div>
+
+      <div class="panel">
+        <h3 class="panel-title">RESTAURAR (IMPORTAR JSON)</h3>
+        <div class="row gap">
+          <button class="btn" type="button" id="restoreValidateBtn">VALIDAR</button>
+          <button class="btn btn-danger" type="button" id="restoreReplaceBtn">RESTAURAR (REEMPLAZAR TODO)</button>
+          <button class="btn btn-primary" type="button" id="restoreMergeBtn">RESTAURAR (FUSIONAR)</button>
+        </div>
+        <textarea id="restoreTextarea" class="textarea-mono" rows="10" placeholder="Pega aquí el JSON para restaurar..."></textarea>
+        <div class="row">
+          <button class="btn btn-ghost" type="button" id="backupBackBtn">VOLVER</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- AJUSTES -->
+    <section class="view" id="view-ajustes" data-view="ajustes" hidden>
+      <div class="panel">
+        <h3 class="panel-title">Posición de botones</h3>
+        <select id="setBarPos">
+          <option value="bottom">Inferior</option>
+          <option value="top">Superior</option>
+          <option value="left">Izquierda</option>
+          <option value="right">Derecha</option>
+        </select>
+      </div>
+
+      <div class="panel">
+        <h3 class="panel-title">Caducan pronto (días)</h3>
+        <input type="number" id="setSoonDays" min="1" max="30" value="3"/>
+      </div>
+
+      <div class="panel">
+        <h3 class="panel-title">Avisos</h3>
+        <label class="switch">
+          <input type="checkbox" id="setShowAlerts"/>
+          <span>Mostrar avisos de caducidad</span>
+        </label>
+      </div>
+
+      <div class="panel">
+        <h3 class="panel-title">Tema</h3>
+        <select id="setTheme">
+          <option value="light">Claro</option>
+          <option value="dark">Oscuro</option>
+        </select>
+      </div>
+
+      <div class="panel">
+        <button class="btn btn-primary btn-big" type="button" id="saveSettingsBtn">GUARDAR AJUSTES</button>
+        <button class="btn btn-ghost btn-big" type="button" id="settingsBackBtn">VOLVER</button>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bar" id="bar">
+    <button class="bar-btn" data-nav="editor" data-mode="new">NUEVO</button>
+    <button class="bar-btn" data-nav="registros">REGISTROS</button>
+    <button class="bar-btn" data-nav="buscar">BUSCAR</button>
+    <button class="bar-btn" data-nav="caducidad">CADUCIDAD</button>
+    <button class="bar-btn" data-nav="exportar">EXPORTAR</button>
+    <button class="bar-btn" data-nav="imprimir">IMPRIMIR</button>
+    <button class="bar-btn" data-nav="backup">BACKUP</button>
+    <button class="bar-btn" data-nav="ajustes">AJUSTES</button>
+  </nav>
+
+  <div class="toast" id="toast" hidden></div>
+
+  <div class="modal" id="photoModal" hidden>
+    <div class="modal-backdrop" data-close="1"></div>
+    <div class="modal-card">
+      <div class="modal-head">
+        <div class="modal-title">Foto</div>
+        <button class="btn btn-ghost btn-xs" type="button" data-close="1">Cerrar</button>
+      </div>
+      <div class="modal-body">
+        <img id="photoModalImg" alt="Foto" />
+      </div>
+    </div>
+  </div>
+
+  <script src="assets/js/storage.js"></script>
+  <script src="assets/js/filters.js"></script>
+  <script src="assets/js/images.js"></script>
+  <script src="assets/js/export.js"></script>
+  <script src="assets/js/print.js"></script>
+  <script src="assets/js/app.js"></script>
+</body>
+</html>
